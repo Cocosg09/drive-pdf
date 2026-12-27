@@ -4,7 +4,7 @@
 
 # Drive → PDF
 
-**Un clic droit dans Google Drive, et le fichier arrive en PDF.**<br>
+**Un clic droit dans Google Drive, et le fichier arrive en PDF ou en Markdown.**<br>
 Sans l'ouvrir, un par un ou toute une sélection.
 
 [![Télécharger](https://img.shields.io/github/v/release/Cocosg09/drive-pdf?label=T%C3%A9l%C3%A9charger&style=for-the-badge&color=e5372b&logo=googlechrome&logoColor=white)](https://github.com/Cocosg09/drive-pdf/releases/latest)
@@ -15,7 +15,7 @@ Sans l'ouvrir, un par un ou toute une sélection.
 
 <br>
 
-<img src="docs/hero.svg" width="100%" alt="Le menu clic droit avec l'option Télécharger en PDF en première position">
+<img src="docs/hero.svg" width="100%" alt="Le menu clic droit avec les options Télécharger en PDF et Télécharger en Markdown en haut">
 
 </div>
 
@@ -33,18 +33,22 @@ Sans l'ouvrir, un par un ou toute une sélection.
 | Action | Résultat |
 | :-- | :-- |
 | Clic droit sur un fichier → **Télécharger en PDF** | Télécharge ce fichier |
+| Clic droit sur un Google Doc → **Télécharger en Markdown** | Télécharge ce document en `.md` |
 | Clic droit sur une sélection | Télécharge tous les fichiers sélectionnés |
-| Bouton <kbd>⋮</kbd> d'une ligne | Affiche la même option |
-| <kbd>Alt</kbd> <kbd>⇧</kbd> <kbd>P</kbd> | Télécharge la sélection (modifiable dans `chrome://extensions/shortcuts`) |
+| Bouton <kbd>⋮</kbd> d'une ligne | Affiche les mêmes options |
+| <kbd>Alt</kbd> <kbd>⇧</kbd> <kbd>P</kbd> | Télécharge la sélection en PDF (modifiable dans `chrome://extensions/shortcuts`) |
 
 ## Fichiers pris en charge
 
-| Type | Résultat |
-| :-- | :-- |
-| Google Docs, Sheets, Slides, Drawings | Converti en PDF |
-| PDF | Téléchargé tel quel |
-| Word, Excel, PowerPoint, OpenDocument | Conversion tentée par Google, non garantie |
-| Dossiers, images, vidéos, archives | Non pris en charge, un message le signale |
+| Type | PDF | Markdown |
+| :-- | :-- | :-- |
+| Google Docs | Oui | Oui |
+| Google Sheets, Slides, Drawings | Oui | Non proposé par Google |
+| PDF | Téléchargé tel quel | – |
+| Word, Excel, PowerPoint, OpenDocument | Conversion tentée par Google, non garantie | – |
+| Dossiers, images, vidéos, archives | Non pris en charge, un message le signale | – |
+
+Dans une sélection mixte, l'option Markdown ne télécharge que les Google Docs.
 
 Les Sheets sortent en A4 portrait, ajustés à la largeur et sans quadrillage.
 
@@ -54,14 +58,14 @@ L'extension ne collecte rien et n'envoie rien à un serveur tiers. Elle utilise 
 
 | Autorisation | Pourquoi |
 | :-- | :-- |
-| `downloads` | Enregistrer les PDF |
+| `downloads` | Enregistrer les fichiers |
 | `drive.google.com` | Ajouter l'option au menu et lire l'identifiant et le type des fichiers |
-| `docs.google.com` | Demander l'export en PDF |
+| `docs.google.com` | Demander l'export en PDF ou en Markdown |
 | `*.googleusercontent.com`, `drive.usercontent.google.com` | Domaines vers lesquels Google redirige les téléchargements |
 
 ## Limites
 
-L'option s'insère dans le menu de Google Drive. Si Google modifie sa page, elle peut disparaître ou ne plus reconnaître certains fichiers. La reconnaissance du type est prévue pour Drive en français et en anglais.
+Les options s'insèrent dans le menu de Google Drive. Si Google modifie sa page, elles peuvent disparaître ou ne plus reconnaître certains fichiers. La reconnaissance du type est prévue pour Drive en français et en anglais.
 
 ## Licence
 

@@ -1,5 +1,5 @@
 // Drive → PDF — script de fond (service worker MV3)
-// Reçoit une liste de fichiers {id, mime} et lance le téléchargement PDF de chacun
+// Reçoit une liste de fichiers {id, mime} et lance le téléchargement de chacun, en PDF ou en Markdown,
 // via les URL d'export de Google (les cookies de session de l'utilisateur sont utilisés).
 
 const GOOGLE_KIND = {
@@ -26,6 +26,8 @@ const OFFICE_KIND = {
   'application/vnd.oasis.opendocument.presentation': 'presentation',
 };
 
+const GOOGLE_DOC = 'application/vnd.google-apps.document';
+
 const PROBE_ORDER = ['document', 'spreadsheets', 'presentation', 'drawings', 'pdf'];
 
 function exportUrl(kind, id, authuser) {
@@ -35,6 +37,8 @@ function exportUrl(kind, id, authuser) {
   switch (kind) {
     case 'document':
       return sep(`https://docs.google.com/document/d/${enc}/export?format=pdf`);
+    case 'markdown':
+      return sep(`https://docs.google.com/document/d/${enc}/export?format=md`);
     case 'spreadsheets':
       return sep(`https://docs.google.com/spreadsheets/d/${enc}/export?format=pdf&size=A4&portrait=true&fitw=true&gridlines=false`);
     case 'presentation':
@@ -64,7 +68,10 @@ async function isPdf(url) {
   }
 }
 
-async function resolveUrl({ id, mime }, authuser) {
+async function resolveUrl({ id, mime }, authuser, format) {
+  // Seul Google Docs propose l'export Markdown.
+  if (format === 'md') return mime === GOOGLE_DOC ? exportUrl('markdown', id, authuser) : null;
+
   // Fichier Google natif ou PDF : URL connue, pas besoin de vérifier.
   if (mime && GOOGLE_KIND[mime]) return exportUrl(GOOGLE_KIND[mime], id, authuser);
 
@@ -85,11 +92,11 @@ async function resolveUrl({ id, mime }, authuser) {
   return null;
 }
 
-async function downloadAll(files, authuser) {
+async function downloadAll(files, authuser, format) {
   const results = await Promise.all(
     files.map(async (f) => {
       try {
-        const url = await resolveUrl(f, authuser);
+        const url = await resolveUrl(f, authuser, format);
         if (!url) return { id: f.id, ok: false, reason: 'unsupported' };
         await chrome.downloads.download({ url, conflictAction: 'uniquify' });
         return { id: f.id, ok: true };
@@ -102,8 +109,8 @@ async function downloadAll(files, authuser) {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg && msg.type === 'download-pdf' && Array.isArray(msg.files)) {
-    downloadAll(msg.files, msg.authuser).then(sendResponse);
+  if (msg && msg.type === 'download' && Array.isArray(msg.files)) {
+    downloadAll(msg.files, msg.authuser, msg.format).then(sendResponse);
     return true; // réponse asynchrone
   }
   return false;

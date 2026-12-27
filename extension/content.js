@@ -1,9 +1,20 @@
 // Drive → PDF — script injecté dans drive.google.com
-// Ajoute l'entrée « Télécharger en PDF » au menu contextuel de Google Drive.
+// Ajoute « Télécharger en PDF » et « Télécharger en Markdown » au menu contextuel de Google Drive.
 
 (() => {
   const ITEM_CLASS = 'dpdf-item';
   const SEP_CLASS = 'dpdf-sep';
+  const GOOGLE_DOC = 'application/vnd.google-apps.document';
+  const FORMATS = {
+    pdf: {
+      label: 'PDF',
+      icon: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg>',
+    },
+    md: {
+      label: 'Markdown',
+      icon: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm1.500 11h2v-4.600l2.250 2.800L11 11.400V16h2V8h-2l-2.250 2.900L6.500 8h-2v8zM18.500 8h-2v4H14l3.500 4 3.500-4h-2.500V8z"/></svg>',
+    },
+  };
   let targets = [];
 
   // --- Lecture des fichiers dans la page --------------------------------------
@@ -16,7 +27,7 @@
   // Drive affiche le type en clair dans les libellés de la ligne
   // (« … Google Docs », « … PDF », « … Microsoft Word »…). L'ordre compte.
   const TYPE_LABELS = [
-    [/Google\sDocs\b/i, 'application/vnd.google-apps.document'],
+    [/Google\sDocs\b/i, GOOGLE_DOC],
     [/Google\s(Sheets|Tableur)\b/i, 'application/vnd.google-apps.spreadsheet'],
     [/Google\s(Slides|Présentations?)\b/i, 'application/vnd.google-apps.presentation'],
     [/Google\s(Drawings|Dessins?)\b/i, 'application/vnd.google-apps.drawing'],
@@ -87,16 +98,18 @@
 
   // --- Téléchargement ---------------------------------------------------------
 
-  async function download(files) {
+  async function download(files, format = 'pdf') {
     if (!files.length) {
       toast('Aucun fichier sélectionné.');
       return;
     }
-    toast(files.length > 1 ? `Préparation de ${files.length} PDF…` : 'Préparation du PDF…');
+    const { label } = FORMATS[format];
+    toast(files.length > 1 ? `Préparation de ${files.length} fichiers ${label}…` : `Préparation du ${label}…`);
     let results;
     try {
       results = await chrome.runtime.sendMessage({
-        type: 'download-pdf',
+        type: 'download',
+        format,
         files,
         authuser: authuser(),
       });
@@ -111,8 +124,8 @@
     } else if (ok === 0) {
       toast(
         results.length > 1
-          ? 'Aucun de ces fichiers ne peut être converti en PDF.'
-          : 'Ce type de fichier ne peut pas être converti en PDF.',
+          ? `Aucun de ces fichiers ne peut être converti en ${label}.`
+          : `Ce type de fichier ne peut pas être converti en ${label}.`,
         true
       );
     } else {
@@ -137,18 +150,18 @@
     document.dispatchEvent(new KeyboardEvent('keydown', opts));
   }
 
-  function inject(menu, files) {
-    cleanup(menu);
+  function createItem(format, files) {
     const item = document.createElement('div');
-    item.className = ITEM_CLASS;
+    item.className = `${ITEM_CLASS} dpdf-${format}`;
     item.setAttribute('role', 'menuitem');
     item.tabIndex = -1;
-    item.innerHTML =
-      '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg>';
+    item.innerHTML = FORMATS[format].icon;
     const label = document.createElement('span');
-    label.textContent =
-      files.length > 1 ? `Télécharger en PDF (${files.length} fichiers)` : 'Télécharger en PDF';
+    const count = files.length > 1 ? ` (${files.length} fichiers)` : '';
+    label.textContent = `Télécharger en ${FORMATS[format].label}${count}`;
     item.appendChild(label);
+    // Couleur du texte reprise de la page (thème clair ou sombre)
+    item.style.setProperty('--dpdf-fg', getComputedStyle(document.body).color);
 
     const stop = (e) => {
       e.preventDefault();
@@ -161,22 +174,28 @@
       'click',
       (e) => {
         stop(e);
-        const list = files.slice();
         closeMenu();
-        download(list);
+        download(files, format);
       },
       true
     );
+    return item;
+  }
+
+  // Ajoute les options en haut du menu et renvoie les éléments insérés.
+  function inject(menu, files) {
+    cleanup(menu);
+    const nodes = [createItem('pdf', files)];
+    // Le Markdown n'est proposé que pour les Google Docs, seuls à permettre cet export.
+    const docs = files.filter((f) => f.mime === GOOGLE_DOC);
+    if (docs.length) nodes.push(createItem('md', docs));
 
     const sep = document.createElement('div');
     sep.className = SEP_CLASS;
     sep.setAttribute('role', 'separator');
-
-    menu.insertBefore(sep, menu.firstChild);
-    menu.insertBefore(item, sep);
-    // Couleur du texte reprise de la page (thème clair ou sombre)
-    item.style.setProperty('--dpdf-fg', getComputedStyle(document.body).color);
-    return item;
+    nodes.push(sep);
+    menu.prepend(...nodes);
+    return nodes;
   }
 
   function findMenu() {
@@ -196,20 +215,20 @@
     if (!files.length) return;
     let deadline = performance.now() + 2000; // délai max d'apparition du menu
     let menu = null;
-    let item = null;
+    let nodes = null;
     let injections = 0;
     const tick = () => {
       if (id !== watchId) return; // un autre menu a été ouvert
       if (!menu || !menu.isConnected || !isVisible(menu)) {
         if (menu) cleanup(menu);
         menu = findMenu() || null;
-        item = null;
+        nodes = null;
       }
       if (menu) {
         deadline = performance.now() + 300; // une fois le menu fermé, on s'arrête vite
-        if (!item || !menu.contains(item)) {
+        if (!nodes || !nodes.every((n) => menu.contains(n))) {
           if (++injections > 50) return; // garde-fou
-          item = inject(menu, files);
+          nodes = inject(menu, files);
         }
       } else if (performance.now() > deadline) {
         return; // menu fermé, ou jamais apparu

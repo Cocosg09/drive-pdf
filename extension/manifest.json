@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Drive → PDF",
-  "version": "1.0.3",
-  "description": "Ajoute « Télécharger en PDF » au clic droit de Google Drive, sans ouvrir le fichier.",
+  "version": "1.1.0",
+  "description": "Ajoute « Télécharger en PDF » et « en Markdown » au clic droit de Google Drive, sans ouvrir le fichier.",
   "homepage_url": "https://github.com/Cocosg09/drive-pdf",
   "icons": {
     "16": "icons/16.png",
