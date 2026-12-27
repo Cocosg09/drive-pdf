@@ -54,7 +54,7 @@ Les Sheets sortent en A4 portrait, ajustés à la largeur et sans quadrillage.
 
 ## Confidentialité
 
-L'extension ne collecte rien et n'envoie rien à un serveur tiers. Elle utilise les liens d'export de Google avec la session déjà ouverte dans le navigateur : pas de compte, pas de clé API.
+Détails dans la [politique de confidentialité](CONFIDENTIALITE.md). L'extension ne collecte rien et n'envoie rien à un serveur tiers. Elle utilise les liens d'export de Google avec la session déjà ouverte dans le navigateur : pas de compte, pas de clé API.
 
 | Autorisation | Pourquoi |
 | :-- | :-- |
